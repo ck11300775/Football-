@@ -26,12 +26,12 @@ if(lt===a)restart('球門球',1-a,a?5.5:99.5,ball.y<34?28:40);else restart('角�
 restart('界外球',1-lt,cl(ball.x,0,105),ball.y<0?0:68)}
 const human=t=>!net&&t===0;
 function switchTo(t,p){const h=H2[t];if(h.ctl===p)return;if(human(t))fx={a:h.ctl,b:p,t:0};h.ctl=p;if(!net)h.hold=null;p.walk=0;p.sp=false}
-function gain(p){const prev=ball.from;ball.o=p;ball.vx=ball.vy=0;p.hold=0;
+function gain(p){const prev=ball.from;ball.fire=0;ball.o=p;ball.vx=ball.vy=0;p.hold=0;
 if(prev&&prev.t!==p.t){const o=prev.t;trans[p.t]=2;trans[o]=0;
  if(ux(o,p.x)>40&&team(o).filter(q=>D(q,p)<8).length>1)press[o]=3;press[p.t]=0;
  switchTo(o,near(team(o).filter(q=>q.i),p))}
 switchTo(p.t,p);ball.from=p;ball.pass=false}
-function kick(p,x,y,v){const d=Math.hypot(x-p.x,y-p.y)||1;ball.o=null;ball.from=p;ball.vx=(x-p.x)/d*v;ball.vy=(y-p.y)/d*v;ball.x=p.x+(x-p.x)/d;ball.y=p.y+(y-p.y)/d;p.cd=.45}
+function kick(p,x,y,v){const d=Math.hypot(x-p.x,y-p.y)||1;ball.fire=0;ball.o=null;ball.from=p;ball.vx=(x-p.x)/d*v;ball.vy=(y-p.y)/d*v;ball.x=p.x+(x-p.x)/d;ball.y=p.y+(y-p.y)/d;p.cd=.45}
 function pass(p,q){const lead=D(p,q)/32,x=q.x+(q.vx||0)*lead,y=q.y+(q.vy||0)*lead;kick(p,x,y,cl(Math.sqrt(225+40*D(p,{x,y})),24,48));ball.pass=true}
 const shoot=(p,aim)=>kick(p,p.t?0:105,34+aim*3.2+(Math.random()-.5)*2,48);
 function tackle(p){if(p.tk>0||p.stun>0||p.sp||dead)return;p.tk=.6;p.sl=.45;p.hit=false;p.kx=p.fx*22;p.ky=p.fy*22}
@@ -85,7 +85,7 @@ h.hold={kind:k,at:performance.now(),list:null,sel:null,aim:null,has}}
 function release(t,k){const h=H2[t];if(k===2){h.spr=false;return}if(!h.hold||h.hold.kind!==k)return;
 const p=h.ctl,q=h.hold,has=ball.o===p;h.hold=null;if(has!==q.has||q.cancel)return;
 if(k===0&&!has){if(q.aim){p.fx=q.aim.x;p.fy=q.aim.y}tackle(p);return}
-if(k===0){const th=dead&&dead.p===p&&(dead.kind==='界外球'||dead.kind==='開球');if(q.aim)kick(p,p.x+q.aim.x,p.y+q.aim.y,th?22:40);else if(th)pass(p,near(team(t).filter(x=>x!==p&&x.i),p));else shoot(p,h.my);return}
+if(k===0){const th=dead&&dead.p===p&&(dead.kind==='界外球'||dead.kind==='開球');if(q.aim){kick(p,p.x+q.aim.x,p.y+q.aim.y,th?28:48);if(!th)ball.fire=15}else if(th)pass(p,near(team(t).filter(x=>x!==p&&x.i),p));else shoot(p,h.my);return}
 let to=q.sel;const m=team(t).filter(x=>x!==p&&x.i);
 if(!to){if(has){const f=m.filter(x=>(x.x-p.x)*dir(t)>1);to=near(f.length?f:m,p)}
  else{const own=ux(t,p.x)<52.5,aim=own?{x:t?105:0,y:34}:ball;const f=m.filter(x=>(x.x-p.x)*(aim.x-p.x)+(x.y-p.y)*(aim.y-p.y)>0);to=near(f.length?f:m,p)}}
@@ -116,11 +116,9 @@ for(const p of P){p.cd-=dt;p.tk-=dt;p.bump-=dt;p.stun-=dt;p.sl-=dt;const h=H2[p.
  p.walk=Math.hypot(mx,my)>.3&&!p.tired&&!(p.sl>0)&&!(h.hold&&h.hold.kind===0&&!h.hold.has)?(p.walk||0)+dt:0;spr=p.walk>1}else{if(ball.o===p){ai(p,dt);}mx=p.tx-p.x;my=p.ty-p.y;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}spr=l>8&&p.st>2&&(trans[p.t]>0||press[p.t]>0||D(p,ball)<10)}
  if(p.sl>0){mx=my=0;spr=false;slideHit(p)}
  if(dead&&(dead.kind==='開球'||dead.p===p)){spr=false;p.walk=0}p.sp=spr;p.st=cl(p.st+(spr?-dt:dt*5/3),0,5);const v=(spr?11:7.3)*(ball.o===p?.9:1)*(!human(p.t)?.93:1)*(p.stun>0?.2:1)*(dead&&(dead.p===p||dead.kind==='開球')?0:1);
- p.vx=mx*v;p.vy=my*v;p.x=cl(p.x+(p.vx+p.kx)*dt,0,105);p.y=cl(p.y+(p.vy+p.ky)*dt,0,68);const fade=Math.exp(-(p.sl>0?5:8)*dt);p.kx*=fade;p.ky*=fade;const l=Math.hypot(mx,my);if(l>.1){p.fx=mx/l;p.fy=my/l}
+ p.vx=mx*v;p.vy=my*v;p.x=cl(p.x+(p.vx+p.kx)*dt,0,105);p.y=cl(p.y+(p.vy+p.ky)*dt,0,68);const fade=Math.exp(-(p.sl>0?5:8)*dt);p.kx*=fade;p.ky*=fade;if(!p.i){p.x=p.t?cl(p.x,88.5,105):cl(p.x,0,16.5);p.y=cl(p.y,13.85,54.15)}const l=Math.hypot(mx,my);if(l>.1){p.fx=mx/l;p.fy=my/l}
  if(!human(1-0)&&p.t&&ball.o&&ball.o.t===0&&D(p,ball.o)<2.6&&Math.random()<dt*2)tackle(p);
  else if(!me&&ball.o&&ball.o.t!==p.t&&human(p.t)&&D(p,ball.o)<2.6&&Math.random()<dt)tackle(p)}
-ball.fire=false;{const h=H2[0].hold,a=[];if(!net&&h&&h.kind===0&&h.has&&h.aim&&ball.o===H2[0].ctl)a.push(ball.o);if(net)for(const u of Object.values(users))if(u.aim&&ball.o===P[u.idx])a.push(ball.o);
-if(a.length&&!dead){ball.fire=true;for(const q of team(1-a[0].t))if(q.i&&D(q,a[0])<3.5){const d=D(q,a[0])||1;q.kx=(q.x-a[0].x)/d*16;q.ky=(q.y-a[0].y)/d*16;q.stun=.3}}}
 collide();
 if(dead&&ball.o!==dead.p)dead=null;
 const k=ball.o;if(k&&(!k.i||dead))for(const p of P){const R0=k.i?dead.r:10,d=D(p,k);if(p===k||d>=R0||k.i&&p.t===k.t)continue;let nx=(p.x-k.x)/(d||1),ny=(p.y-k.y)/(d||1);if(!k.i&&(p.x-k.x)*dir(k.t)<1){nx=0;ny=Math.sign(p.y-k.y)||1}const m=Math.min(R0-d,16*dt);p.x=cl(p.x+nx*m,0,105);p.y=cl(p.y+ny*m,0,68)}
@@ -129,6 +127,7 @@ if(!dead&&(o.y<=0&&ry<0||o.y>=68&&ry>68||(o.x<=0&&rx<0||o.x>=105&&rx>105)&&Math.
 ball.x=cl(o.x+o.fx*.7,0,105);ball.y=cl(o.y+o.fy*.7,0,68)}else{
  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;const s=Math.hypot(ball.vx,ball.vy),n=Math.max(0,s-20*dt)/(s||1);ball.vx*=n;ball.vy*=n;
  if(ball.x<0||ball.x>105||ball.y<0||ball.y>68){out();return}
+ if(ball.fire>0){ball.fire-=s*dt;const v=s||1;for(const q of team(1-ball.from.t))if(q.i&&D(q,ball)<2&&q.stun<=0){q.kx=ball.vx/v*20;q.ky=ball.vy/v*20;q.stun=.7}}
  const c=near(P.filter(p=>p.stun<=0&&!(p===ball.from&&p.cd>0)),ball);
  if(c&&D(c,ball)<(c.i?1.1:1.8)){if(!c.i&&s>24&&Math.random()<.3)c.stun=.6;else gain(c)}}}
 /* 繪圖 */
@@ -198,7 +197,7 @@ for(let t=0;t<2;t++){const h=H2[t],q=h.hold;if(q&&q.list)for(const a of q.list){
 if(ball.o&&!ball.o.i)oval(X(ball.o.x),Y(ball.o.y),10*S,'#ffffff14','#fff8',2);
 const am=H2[0].hold;if(am&&am.aim){const c=H2[0].ctl,v=am.aim;let L=am.has?55:4;if(v.x)L=Math.min(L,((v.x>0?105:0)-c.x)/v.x);if(v.y)L=Math.min(L,((v.y>0?68:0)-c.y)/v.y);g.setLineDash([12,8]);g.beginPath();g.moveTo(X(c.x),Y(c.y));g.lineTo(X(c.x+v.x*L),Y(c.y+v.y*L));g.strokeStyle=am.cancel?'#e53935':'#ffe14d';g.lineWidth=5;g.stroke();g.setLineDash([]);circ(X(c.x+v.x*L),Y(c.y+v.y*L),S,0,'#ffe14d',3)}
 const r=1.05*S,br=Math.max(4,.24*S);
-const items=P.map(p=>({y:p.y,f:()=>man(p)}));items.push({y:ball.y+.1,f:()=>{const x=X(ball.x),y=Y(ball.y);oval(x+3,y,br,'#0005');circ(x,y-br*.8,br,'#fff','#000',1.5);circ(x,y-br*.8,br*.4,'#222');if(ball.fire){oval(x,y,3.5*S,'#ff6d0022','#ff9100',2);const n=performance.now()/70;for(let k=0;k<12;k++){const p=(n*.13+k/12)%1;circ(x+Math.sin(n+k*2.1)*br*(1-p),y-br*.8-p*br*3.2,br*(1-p)*.9,['#fff176cc','#ffa726cc','#f4511ecc'][k%3])}}}});
+const items=P.map(p=>({y:p.y,f:()=>man(p)}));items.push({y:ball.y+.1,f:()=>{const x=X(ball.x),y=Y(ball.y);oval(x+3,y,br,'#0005');circ(x,y-br*.8,br,'#fff','#000',1.5);circ(x,y-br*.8,br*.4,'#222');if(ball.fire){circ(x,y-br*.8,br*1.5,'#ff6d0066');const n=performance.now()/70;for(let k=0;k<12;k++){const p=(n*.13+k/12)%1;circ(x+Math.sin(n+k*2.1)*br*(1-p),y-br*.8-p*br*3.2,br*(1-p)*.9,['#fff176cc','#ffa726cc','#f4511ecc'][k%3])}}}});
 items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
 if(fx){fx.t+=dt;const k=fx.t/.55;if(k>=1)fx=null;else{const e=1-(1-k)**3,a=fx.a,b=fx.b;
  const v=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.6);v.addColorStop(0,'#0000');v.addColorStop(1,`rgba(10,20,40,${.75*(1-k)})`);g.fillStyle=v;g.fillRect(0,0,W,H);
@@ -213,12 +212,12 @@ if(msgT>0){msgT-=dt;text(msg,W/2,H/2,56,'#ffe14d')}
 const j=joy();circ(j.x,j.y,R*1.5,'#0004','#fff6');circ(j.x+stick.x*R,j.y+stick.y*R,R*.65,'#fffa');
 const has=ball.o===H2[0].ctl;btns().forEach((b,i)=>{g.globalAlpha=i===0&&!has&&H2[0].ctl.sp?.4:1;circ(b.x,b.y,R*BR[i],Object.values(ptr).includes(i)?'#fff6':'#0006','#fff');text((has?['踢球','傳球','衝刺']:['搶球','切換','衝刺'])[i],b.x,b.y,R*BR[i]*.4)});
 g.globalAlpha=1;const q=H2[0].hold;if(q&&q.touch&&(q.list||q.aim)){const b=btns()[q.kind],c=cz(),l=Math.max(1,Math.hypot(q.dx,q.dy));circ(b.x,b.y,R*BR[q.kind]*1.15,0,'#ffe14d',2);circ(b.x+q.dx/l*R,b.y+q.dy/l*R,R*.45,'#ffe14dcc');circ(c.x,c.y,R*1.2,q.cancel?'#e53935':'#b71c1c99','#fff');text('取消',c.x,c.y,R*.5)}}
-function loop(n){const dt=Math.min(.033,(n-last)/1000||0);last=n;const tall=H>W;if(mode&&time>0&&!tall){const want=H2.some(h=>h.hold&&(h.hold.kind||h.hold.has));slowOn=want&&slo>0;slo=cl(slo+(want?-dt:dt),0,10);step(slowOn?dt*.2:dt)}else slowOn=false;draw(dt);if(tall){g.fillStyle='#000d';g.fillRect(0,0,W,H);text('請把手機轉成橫向',W/2,H/2,22)}requestAnimationFrame(loop)}
+function loop(n){const dt=Math.min(.033,(n-last)/1000||0);last=n;const tall=H>W;if(mode&&time>0&&!tall){const want=H2.some(h=>h.hold&&(h.hold.kind||h.hold.has));slowOn=want&&slo>0;slo=cl(slo+(want?-dt:dt),0,10);if(net){let w=false;for(const u of Object.values(users)){u.slo=u.slo??10;if(u.hold&&u.slo>0)w=true;u.slo=cl(u.slo+(u.hold?-dt:dt),0,10)}slowOn=w}step(slowOn?dt*.2:dt)}else slowOn=false;draw(dt);if(tall){g.fillStyle='#000d';g.fillRect(0,0,W,H);text('請把手機轉成橫向',W/2,H/2,22)}requestAnimationFrame(loop)}
 kickoff(0);requestAnimationFrame(loop);
 </script><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const B5=[[4,34],[24,16],[24,52],[40,34],[60,34]],ORDER=[9,10,8,6,5];
-let peer,host=false,conn,users={},my=null,buf=[],rep_=null,view=null,lastSum=0,sendT=0,ac;
+let peer,host=false,conn,users={},my=null,buf=[],rep_=null,view=null,lastSum=0,sentHold=false,sendT=0,ac;
 const ui=document.createElement('div');ui.style.cssText='position:fixed;inset:0;display:flex;gap:14px;flex-direction:column;align-items:center;justify-content:center;background:#000c;color:#fff;font:700 18px system-ui';document.body.append(ui);
 function menu(title,btns){ui.style.display='flex';ui.innerHTML='<div>'+title+'</div>';for(const [t,f,c] of btns){const b=document.createElement('button');b.textContent=t;b.style.cssText='font:700 18px system-ui;padding:12px 34px;border:0;border-radius:10px;color:#fff;background:'+(c||'#2364c8');b.onclick=f;ui.append(b)}}
 const hide=()=>ui.style.display='none';
@@ -238,13 +237,13 @@ const send=m=>host?fromUser('me',m,null):conn.send(m);
 function fromUser(id,d,c){let u=users[id];
 if('j' in d){const used=Object.values(users).filter(x=>x.t===d.j).map(x=>x.idx);const free=ORDER.map(i=>d.j*11+i).find(i=>!used.includes(i));if(free===undefined){const m={c:counts()};c?c.send(m):pick(m.c);return}
  if(!net){net={};start(1)}users[id]={c,t:d.j,idx:free,mx:0,my:0};const ok={ok:free,t:d.j};c?c.send(ok):onData(ok);return}
-if(!u)return;if('aim' in d)u.aim=d.aim;
+if(!u)return;if('hold' in d)u.hold=d.hold;if('k' in d||'sw' in d)u.hold=false;
 const free=i=>!Object.values(users).some(v=>v!==u&&v.idx===i);
 if('sw' in d&&P[d.sw].t===u.t&&free(d.sw)&&ball.o!==P[u.idx])u.idx=d.sw;
 if('k' in d){u.aim=false;const p=P[u.idx];if(d.to!==undefined&&ball.o===p){pass(p,P[d.to]);return}if(d.k===1&&ball.o!==p){const c=team(u.t).filter(q=>q.i&&q!==p&&free(P.indexOf(q)));if(c.length)u.idx=P.indexOf(near(c,ball));return}}
 if(d.m){u.mx=d.m[0];u.my=d.m[1]}
 if('k' in d){const p=P[u.idx],a=d.a,soft=dead&&(dead.kind==='開球'||dead.kind==='界外球'),ms=team(p.t).filter(q=>q!==p),to=()=>{if(a)return ms.slice().sort((q,r)=>((r.x-p.x)*a[0]+(r.y-p.y)*a[1])/(D(r,p)||1)-((q.x-p.x)*a[0]+(q.y-p.y)*a[1])/(D(q,p)||1))[0];const f=ms.filter(q=>(q.x-p.x)*dir(p.t)>1);return near(f.length?f:ms,p)};
- if(ball.o===p){if(d.k===1||soft&&!a)pass(p,to());else if(a)kick(p,p.x+a[0],p.y+a[1],soft?28:48);else shoot(p,0)}else if(d.k===0){if(a){p.fx=a[0];p.fy=a[1]}tackle(p)}}}
+ if(ball.o===p){if(d.k===1||soft&&!a)pass(p,to());else if(a){kick(p,p.x+a[0],p.y+a[1],soft?28:48);if(!soft)ball.fire=15}else shoot(p,0)}else if(d.k===0){if(a){p.fx=a[0];p.fy=a[1]}tackle(p)}}}
 let lastO=-1,lastK=-1;
 function assign(){const us=Object.values(users),o=P.indexOf(ball.o),taken=i=>us.some(v=>v.idx===i),closest=(t,at)=>P.indexOf(near(team(t).filter(q=>q.i&&!taken(P.indexOf(q))),at));
 if(o<0){if(ball.from)lastK=P.indexOf(ball.from)}else if(o!==lastO){const t=P[o].t;if(!taken(o)){const c=us.filter(u=>u.t===t),u=c.find(u=>u.idx===lastK)||c.sort((a,b)=>D(P[a.idx],ball)-D(P[b.idx],ball))[0];if(u)u.idx=o}
@@ -252,12 +251,13 @@ const loser=us.find(u=>u.t!==t&&u.idx===lastK);if(loser){const i=closest(loser.t
 lastO=o;for(const u of us)if(u.idx!==o&&D(P[u.idx],ball)>28){const i=closest(u.t,ball);if(i>=0&&D(P[i],ball)<D(P[u.idx],ball)-5)u.idx=i}}
 function onData(d){if(d.c)pick(d.c);if(d.full)find(d.full+1);if('ok' in d){my={idx:d.ok,t:d.t};net=net||{};mode=1;hide()}if(d.f)receive(d.f)}
 const R1=v=>Math.round(v*100)/100;
-const frame=()=>({p:P.map(p=>[p.t,p.i,p.x,p.y,p.vx||0,p.vy||0,p.fx,p.fy,p.st,p.sl,p.sp?1:0,p.tired?1:0].map(R1)),b:[R1(ball.x),R1(ball.y),ball.fire?1:0],h:Object.fromEntries(Object.entries(users).map(([k,u])=>[k,u.idx])),o:P.indexOf(ball.o),s:score.slice(),tm:R1(time),d:dead?[P.indexOf(dead.p),dead.kind]:0,ctl:P.indexOf(H2[0].ctl),n:N});
-function receive(f){const sum=f.s[0]+f.s[1];if(sum>lastSum){roar();if(buf.length)rep_={f:buf.slice(),i:0}}lastSum=sum;view=f;if(my&&f.h){const i=f.h[host?'me':peer.id];if(i!==undefined)my.idx=i}if(!rep_){buf.push(f);if(buf.length>90)buf.shift()}}
-function show(f,dt){const flip=my&&my.t===1,sv=[P,ball,score,time,dead,H2[0].ctl];
+const frame=()=>({p:P.map(p=>[p.t,p.i,p.x,p.y,p.vx||0,p.vy||0,p.fx,p.fy,p.st,p.sl,p.sp?1:0,p.tired?1:0].map(R1)),b:[R1(ball.x),R1(ball.y),ball.fire>0?1:0],w:slowOn?1:0,q:Object.fromEntries(Object.entries(users).map(([k,u])=>[k,u.slo??10])),h:Object.fromEntries(Object.entries(users).map(([k,u])=>[k,u.idx])),o:P.indexOf(ball.o),s:score.slice(),tm:R1(time),d:dead?[P.indexOf(dead.p),dead.kind]:0,ctl:P.indexOf(H2[0].ctl),n:N});
+function receive(f){const sum=f.s[0]+f.s[1];if(sum>lastSum){roar();if(buf.length){let n=0,last=-1,k=buf.length-1;const seen=[];for(;k>=0;k--){const o=buf[k].o;if(o<0)continue;if(!seen.includes(o)){if(seen.length===3)break;seen.push(o)}n=k}
+const a=buf.slice(Math.max(0,n-10));rep_={f:a,i:0,t:a[0].at,a:a[0].at,b:a[a.length-1].at}}}lastSum=sum;view=f;if(my&&f.h){const i=f.h[host?'me':peer.id];if(i!==undefined)my.idx=i}if(!rep_){f.at=performance.now();buf.push(f);while(buf.length&&f.at-buf[0].at>15000)buf.shift()}}
+function show(f,dt){const flip=my&&my.t===1,sv=[P,ball,score,time,dead,H2[0].ctl,slo,slowOn];if(net&&f.q){slo=f.q[host?'me':peer.id]??10;slowOn=!!f.w}
 P=f.p.map(a=>{let [t,i,x,y,vx,vy,fx,fy,st,sl,sp,tired]=a;if(flip){t=1-t;x=105-x;y=68-y;vx=-vx;vy=-vy;fx=-fx;fy=-fy}return{t,i,x,y,vx,vy,fx,fy,st,sl,sp,tired}});
 ball={x:flip?105-f.b[0]:f.b[0],y:flip?68-f.b[1]:f.b[1],o:P[f.o]||null,fire:f.b[2]};{const q=H2[0].hold;if(net&&q&&q.idx){q.list=q.idx.map(i=>P[i]);q.sel=P[q.selI]}}score=flip?[f.s[1],f.s[0]]:f.s;time=f.tm;dead=f.d?{p:P[f.d[0]],kind:f.d[1]}:null;H2[0].ctl=P[net?my.idx:f.ctl];
-draw(dt);[P,ball,score,time,dead,H2[0].ctl]=sv}
+draw(dt);[P,ball,score,time,dead,H2[0].ctl,slo,slowOn]=sv}
 const oDown=cv.onpointerdown,oUp=cv.onpointerup;
 const mine=()=>view&&view.o===my.idx;
 cv.onpointerdown=e=>{if(!net){if(mode&&time>0&&!rep_)oDown(e);return}if(!my)return;const x=e.clientX,y=e.clientY,i=btns().findIndex((b,n)=>Math.hypot(b.x-x,b.y-y)<R*BR[n]*1.1);if(i>=0){ptr[e.pointerId]=i;H2[0].hold={kind:i,touch:true,dx:0,dy:0,aim:null,has:mine(),at:performance.now()}}else if(x<W/2){ptr[e.pointerId]='j';move(e)}cv.setPointerCapture(e.pointerId)};
@@ -268,14 +268,14 @@ if(q.kind===0&&q.has){if(held&&!q.aim)q.aim={x:1,y:0};if(q.aim&&!q.aiming){q.aim
 if(q.kind===1&&view&&(held||q.aim)){const me=view.p[my.idx],d=i=>Math.hypot(view.p[i][2]-me[2],view.p[i][3]-me[3]);
 if(!q.idx){const used=Object.values(view.h||{});q.idx=view.p.map((a,i)=>i).filter(i=>i!==my.idx&&view.p[i][0]===me[0]&&(q.has?view.p[i][1]>0:!used.includes(i)&&d(i)<25)).sort((a,b)=>d(a)-d(b));if(q.has)q.idx=q.idx.slice(0,3)}
 const s=my.t?-1:1,c=i=>((view.p[i][2]-me[2])*q.aim.x+(view.p[i][3]-me[3])*q.aim.y)*s/(d(i)||1);q.selI=q.aim?q.idx.slice().sort((a,b)=>c(b)-c(a))[0]:q.idx[0]}}
-if(rep_){rep_.i+=dt*15;if(rep_.i>=rep_.f.length){rep_=null;buf=[]}}
+if(rep_){const r=rep_,k=cl((r.t-r.a)/(r.b-r.a||1),0,1);r.t+=dt*1000*(1-.75*k);while(r.f[r.i+1]&&r.f[r.i+1].at<=r.t)r.i++;if(r.t>r.b+400){rep_=null;buf=[]}}
 if(mode&&time>0&&!rep_&&(host||!net&&!tall)){
  if(host){assign();P.forEach(p=>p.net=null);for(const u of Object.values(users))P[u.idx].net=u}
  if(host&&dead){dead.t=(dead.t||0)+dt;if(dead.t>8)pass(dead.p,near(team(dead.p.t).filter(q=>q!==dead.p),dead.p))}
- const want=!net&&H2.some(h=>h.hold&&(h.hold.kind||h.hold.has));slowOn=want&&slo>0;slo=cl(slo+(want?-dt:dt),0,10);step(slowOn?dt*.2:dt)}
-if(net&&my){sendT+=dt;if(sendT>.033){sendT=0;const s=my.t?-1:1,kx=!!keys.KeyD-!!keys.KeyA,ky=!!keys.KeyS-!!keys.KeyW;send({m:[(kx||stick.x)*s,(ky||stick.y)*s]})}}
+ const want=!net&&H2.some(h=>h.hold&&(h.hold.kind||h.hold.has));slowOn=want&&slo>0;slo=cl(slo+(want?-dt:dt),0,10);if(net){let w=false;for(const u of Object.values(users)){u.slo=u.slo??10;if(u.hold&&u.slo>0)w=true;u.slo=cl(u.slo+(u.hold?-dt:dt),0,10)}slowOn=w}step(slowOn?dt*.2:dt)}
+if(net&&my){const want=!!(q&&(q.kind===1||q.has));if(want!==sentHold){sentHold=want;send({hold:want})}sendT+=dt;if(sendT>.033){sendT=0;const s=my.t?-1:1,kx=!!keys.KeyD-!!keys.KeyA,ky=!!keys.KeyS-!!keys.KeyW;send({m:[(kx||stick.x)*s,(ky||stick.y)*s]})}}
 if(host&&mode){const f=frame();if(sendT===0){for(const u of Object.values(users))if(u.c&&u.c.open)u.c.send({f})}receive(f)}else if(!net&&mode)receive(frame());
-if(rep_){show(rep_.f[Math.floor(rep_.i)],dt);text('● 精彩回放',W/2,H*.22,26,'#ff5252')}else if(net){if(view&&my)show(view,dt)}else draw(dt);
+if(rep_){show(rep_.f[rep_.i],dt);text('● 精彩回放',W/2,H*.22,26,'#ff5252')}else if(net){if(view&&my)show(view,dt)}else draw(dt);
 if(mode&&time<=0&&ui.style.display==='none')fail(`終場 ${score[0]} : ${score[1]}`);
 if(tall){g.fillStyle='#000d';g.fillRect(0,0,W,H);text('請把手機轉成橫向',W/2,H/2,22)}requestAnimationFrame(loop)};
 </script>
