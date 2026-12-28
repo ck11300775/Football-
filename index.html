@@ -253,7 +253,7 @@ function onData(d){if(d.c)pick(d.c);if(d.full)find(d.full+1);if('ok' in d){my={i
 const R1=v=>Math.round(v*100)/100;
 const frame=()=>({p:P.map(p=>[p.t,p.i,p.x,p.y,p.vx||0,p.vy||0,p.fx,p.fy,p.st,p.sl,p.sp?1:0,p.tired?1:0].map(R1)),b:[R1(ball.x),R1(ball.y),ball.fire>0?1:0],w:slowOn?1:0,q:Object.fromEntries(Object.entries(users).map(([k,u])=>[k,u.slo??10])),h:Object.fromEntries(Object.entries(users).map(([k,u])=>[k,u.idx])),o:P.indexOf(ball.o),s:score.slice(),tm:R1(time),d:dead?[P.indexOf(dead.p),dead.kind]:0,ctl:P.indexOf(H2[0].ctl),n:N});
 function receive(f){const sum=f.s[0]+f.s[1];if(sum>lastSum){roar();if(buf.length){let n=0,last=-1,k=buf.length-1;const seen=[];for(;k>=0;k--){const o=buf[k].o;if(o<0)continue;if(!seen.includes(o)){if(seen.length===3)break;seen.push(o)}n=k}
-const a=buf.slice(Math.max(0,n-10));rep_={f:a,i:0,t:a[0].at,a:a[0].at,b:a[a.length-1].at}}}lastSum=sum;view=f;if(my&&f.h){const i=f.h[host?'me':peer.id];if(i!==undefined)my.idx=i}if(!rep_){f.at=performance.now();buf.push(f);while(buf.length&&f.at-buf[0].at>15000)buf.shift()}}
+const end=buf[buf.length-1].at,a=buf.slice(Math.max(0,n-10)).filter(f=>f.at>=end-6700);rep_={f:a,i:0,t:a[0].at,a:a[0].at,b:a[a.length-1].at}}}lastSum=sum;view=f;if(my&&f.h){const i=f.h[host?'me':peer.id];if(i!==undefined)my.idx=i}if(!rep_){f.at=performance.now();buf.push(f);while(buf.length&&f.at-buf[0].at>15000)buf.shift()}}
 function show(f,dt){const flip=my&&my.t===1,sv=[P,ball,score,time,dead,H2[0].ctl,slo,slowOn];if(net&&f.q){slo=f.q[host?'me':peer.id]??10;slowOn=!!f.w}
 P=f.p.map(a=>{let [t,i,x,y,vx,vy,fx,fy,st,sl,sp,tired]=a;if(flip){t=1-t;x=105-x;y=68-y;vx=-vx;vy=-vy;fx=-fx;fy=-fy}return{t,i,x,y,vx,vy,fx,fy,st,sl,sp,tired}});
 ball={x:flip?105-f.b[0]:f.b[0],y:flip?68-f.b[1]:f.b[1],o:P[f.o]||null,fire:f.b[2]};{const q=H2[0].hold;if(net&&q&&q.idx){q.list=q.idx.map(i=>P[i]);q.sel=P[q.selI]}}score=flip?[f.s[1],f.s[0]]:f.s;time=f.tm;dead=f.d?{p:P[f.d[0]],kind:f.d[1]}:null;H2[0].ctl=P[net?my.idx:f.ctl];
@@ -268,7 +268,7 @@ if(q.kind===0&&q.has){if(held&&!q.aim)q.aim={x:1,y:0};if(q.aim&&!q.aiming){q.aim
 if(q.kind===1&&view&&(held||q.aim)){const me=view.p[my.idx],d=i=>Math.hypot(view.p[i][2]-me[2],view.p[i][3]-me[3]);
 if(!q.idx){const used=Object.values(view.h||{});q.idx=view.p.map((a,i)=>i).filter(i=>i!==my.idx&&view.p[i][0]===me[0]&&(q.has?view.p[i][1]>0:!used.includes(i)&&d(i)<25)).sort((a,b)=>d(a)-d(b));if(q.has)q.idx=q.idx.slice(0,3)}
 const s=my.t?-1:1,c=i=>((view.p[i][2]-me[2])*q.aim.x+(view.p[i][3]-me[3])*q.aim.y)*s/(d(i)||1);q.selI=q.aim?q.idx.slice().sort((a,b)=>c(b)-c(a))[0]:q.idx[0]}}
-if(rep_){const r=rep_,k=cl((r.t-r.a)/(r.b-r.a||1),0,1);r.t+=dt*1000*(1-.75*k);while(r.f[r.i+1]&&r.f[r.i+1].at<=r.t)r.i++;if(r.t>r.b+400){rep_=null;buf=[]}}
+if(rep_){const r=rep_,k=cl((r.t-(r.b-2000))/2000,0,1);r.t+=dt*1000*(1-.75*k);while(r.f[r.i+1]&&r.f[r.i+1].at<=r.t)r.i++;if(r.t>r.b+400){rep_=null;buf=[]}}
 if(mode&&time>0&&!rep_&&(host||!net&&!tall)){
  if(host){assign();P.forEach(p=>p.net=null);for(const u of Object.values(users))P[u.idx].net=u}
  if(host&&dead){dead.t=(dead.t||0)+dt;if(dead.t>8)pass(dead.p,near(team(dead.p.t).filter(q=>q!==dead.p),dead.p))}
